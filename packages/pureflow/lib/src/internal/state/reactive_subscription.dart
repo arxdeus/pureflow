@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:listen/listen.dart' show VoidCallback;
 import 'package:meta/meta.dart';
 import 'package:pureflow/src/common/bit_flags.dart';
 import 'package:pureflow/src/common/synchronous_future.dart';
-import 'package:pureflow/src/interfaces.dart';
 import 'package:pureflow/src/internal/state/globals.dart';
 import 'package:pureflow/src/internal/state/listener_node.dart';
 
