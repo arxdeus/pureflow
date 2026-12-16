@@ -11,7 +11,19 @@ permissions:
   contents: read
 
 jobs:
-  code_check:
+  dart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart format --output=none --set-exit-if-changed lib
+      - run: dart test
+      - run: dart pub get && dart test
+        working-directory: benchmark
+
+  flutter:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,8 +32,9 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
+      - run: dart pub get
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed packages/pureflow/lib
+        working-directory: example/flutter
       - run: dart analyze --fatal-infos
-      - run: dart test
-      - run: flutter test --no-pub example/test
+      - run: flutter test --no-pub
+        working-directory: example/flutter
