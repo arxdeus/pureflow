@@ -379,65 +379,65 @@ void main() {
       await r.taskStream.dispose(force: true);
     });
 
-    test('E7: asFuture() success — called before completion', () async {
+    test('E7: asFuture resolves pending and late requests independently',
+        () async {
       final r = makeSubscription(task: (ctx) async => 'result');
+      addTearDown(() => r.taskStream.dispose(force: true));
 
-      final f = r.sub.asFuture<String>('futureValue');
-      await r.result;
-      await Future<void>.delayed(Duration.zero);
-
-      final v = await f;
-      expect(v, 'futureValue');
-      await r.taskStream.dispose(force: true);
+      final first = r.sub.asFuture<String>('futureValue');
+      final second = r.sub.asFuture<String>();
+      expect(await first, 'futureValue');
+      expect(await second, 'result');
+      expect(await r.sub.asFuture<String>(), 'result');
     });
 
-    test(
-        'E8: asFuture() success — called after completion (already-done branch)',
+    test('E8: first asFuture after close returns the value or override',
         () async {
-      final r = makeSubscription(task: (ctx) async => 'done');
-
-      await r.result;
-      await Future<void>.delayed(Duration.zero);
-
-      // Call asFuture AFTER the subscription has already completed
-      // This hits the asFutureCompletedBit branch (lines 239-244)
-      final f = r.sub.asFuture<String>('afterValue');
-      final v = await f;
-      expect(v, 'afterValue');
-      await r.taskStream.dispose(force: true);
-    });
-
-    test('E9: asFuture() error — called before completion (task throws)',
-        () async {
+      final done = Completer<void>();
       final r = makeSubscription(
-        task: (ctx) async => throw StateError('task-error'),
+        task: (ctx) async => 'done',
+        onDone: done.complete,
       );
+      addTearDown(() => r.taskStream.dispose(force: true));
 
-      final f = r.sub.asFuture<void>();
-
-      // Swallow completer error
-      r.result.catchError((_) => null);
-
-      await Future<void>.delayed(Duration.zero);
-
-      await expectLater(f, throwsA(isA<StateError>()));
-      await r.taskStream.dispose(force: true);
+      await done.future;
+      expect(await r.sub.asFuture<String>('afterValue'), 'afterValue');
+      expect(await r.sub.asFuture<String>(), 'done');
     });
 
-    test(
-        'E10: asFuture() error — already completed with error (after-done branch)',
+    test('E9: task and pending asFuture report the same error', () async {
+      final error = StateError('task-error');
+      final r = makeSubscription(task: (ctx) async => throw error);
+      addTearDown(() => r.taskStream.dispose(force: true));
+
+      // Attach both handlers before the task can fail.
+      await Future.wait([
+        expectLater(r.result, throwsA(same(error))),
+        expectLater(r.sub.asFuture<void>(), throwsA(same(error))),
+      ]);
+      await expectLater(r.sub.asFuture<void>(), throwsA(same(error)));
+    });
+
+    test('E10: first asFuture after close preserves the error and stack',
         () async {
+      final error = StateError('task-error-2');
+      final stack = StackTrace.current;
+      final done = Completer<void>();
       final r = makeSubscription(
-        task: (ctx) async => throw StateError('task-error-2'),
+        task: (ctx) => Future<void>.error(error, stack),
+        onDone: done.complete,
       );
+      addTearDown(() => r.taskStream.dispose(force: true));
 
-      r.result.catchError((_) => null);
-      await Future<void>.delayed(Duration.zero);
-
-      // Now call asFuture after completion — hits lines 241-242
-      final f = r.sub.asFuture<void>();
-      await expectLater(f, throwsA(isA<StateError>()));
-      await r.taskStream.dispose(force: true);
+      await expectLater(r.result, throwsA(same(error)));
+      await done.future;
+      try {
+        await r.sub.asFuture<String>('unused');
+        fail('Expected the task error, not the override');
+      } catch (caught, trace) {
+        expect(caught, same(error));
+        expect(trace, same(stack));
+      }
     });
 
     test('E11: pause with resumeSignal future auto-resumes', () async {
@@ -542,7 +542,7 @@ void main() {
       ts.dispose(force: true);
     });
 
-    test('F5: onData setter replaces handler', () async {
+    test('F5: onData setter replaces handler', () {
       // Keep TaskStream active without a second consumer of its source queue.
       final idle = StreamController<dynamic>();
       final ts = TaskStream(transformer: (_, __) => idle.stream);
