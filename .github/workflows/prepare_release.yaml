@@ -1,96 +1,71 @@
 name: Prepare to release
-permissions:
-  contents: write
-  checks: write
-  actions: read
-  pull-requests: write
+
 on:
   workflow_dispatch:
     inputs:
-      package-name:
-        type: choice
-        description: Which package to publish
-        required: true
-        options:
-        - pureflow
       package-version:
+        description: New pureflow version (X.Y.Z)
         type: string
-        default: '0.0.0'
         required: true
+
+permissions:
+  contents: write
+
+concurrency: prepare-pureflow-release
 
 jobs:
   pull_request_release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write      # required to merge PRs
-      checks: write
-      actions: read
-      pull-requests: write
+    env:
+      VERSION: ${{ inputs.package-version }}
     steps:
-      - name: Check if release exists
-        id: check_release
-        run: |
-          RELEASE=$(gh release view ${{ inputs.package-name }}-v${{ inputs.package-version }} --json tagName -q .tagName || echo "not_found")
-          if [[ "$RELEASE" == "not_found" ]]; then
-            echo "CREATE_RELEASE=true" >> $GITHUB_OUTPUT
-          else
-            exit 1;
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: 📦 Checkout the repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-tags: true
           fetch-depth: 0
-      - name: Generate a changelog
-        uses: orhun/git-cliff-action@v4
-        id: git-cliff
+
+      - name: Validate release version and find the previous package tag
+        run: |
+          [[ $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          current=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          if [[ $VERSION == "$current" ]] || ! printf '%s\n' "$current" "$VERSION" | sort -VC; then
+            echo "::error::Version must be greater than $current"
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/pureflow-v$VERSION"; then
+            echo '::error::Release tag already exists'
+            exit 1
+          fi
+          previous=$(git describe --tags --abbrev=0 --match 'pureflow-v*' HEAD)
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+
+      - name: Generate the release notes and prepend the root changelog
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        id: cliff
         with:
           config: .github/cliff.toml
-          args: |
-            -u \
-            --tag ${{ inputs.package-version }} \
-            --prepend packages/${{ inputs.package-name }}/CHANGELOG.md \
-            --include-path=packages/${{ inputs.package-name }}/** \
-            origin/main..$(git describe --tags --match="${{ inputs.package-name }}-v*" origin/main)
+          args: >-
+            --tag "$VERSION" --strip footer --prepend CHANGELOG.md
+            --exclude-path 'benchmark/**' --exclude-path '.github/**'
+            "$PREVIOUS..HEAD"
 
-      - name: Set up version from tags
-        id: set-version
-        shell: bash
+      - name: Commit the release on a new branch
         run: |
-          sed -i "s/^version:.*/version: ${{ inputs.package-version }}/" packages/${{ inputs.package-name }}/pubspec.yaml
-          find packages example -name "pubspec.yaml" -type f | while read -r pubspec; do
-            sed -i "s/^  ${{ inputs.package-name }}: ^.*/  ${{ inputs.package-name }}: ^${{ inputs.package-version }}/" "$pubspec" || true
-          done
-          echo "Version set to ${{ inputs.package-version }}"
+          grep -Fxq "## [$VERSION]" CHANGELOG.md
+          sed -i "s/^version:.*/version: $VERSION/" pubspec.yaml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "release/pureflow/$VERSION"
+          git add pubspec.yaml CHANGELOG.md
+          git commit -m "release(pureflow): v$VERSION"
+          git push origin "HEAD:refs/heads/release/pureflow/$VERSION"
 
-      - name: Commit version update
-        run: |
-          set +e
-          git config --global user.name github-actions[bot]
-          git config --global user.email github-actions[bot]@users.noreply.github.com
-          git checkout -b "release/${{ inputs.package-name }}/${{ inputs.package-version }}"
-          git commit -am "release(${{ inputs.package-name }}): v${{ inputs.package-version }}"
-          git push --set-upstream origin release/${{ inputs.package-name }}/${{ inputs.package-version }}
-
-      - name: Create pull request
-        id: create-pr
-        shell: bash
+      - name: Open the release pull request
         env:
+          # A PAT lets this PR trigger Codecheck and Dry Run.
           GH_TOKEN: ${{ secrets.PAT }}
+          NOTES: ${{ steps.cliff.outputs.changelog }}
         run: |
-          gh pr create \
-          -B main \
-          -l "release" \
-          --no-maintainer-edit \
-          -F ${{ steps.git-cliff.outputs.changelog }} \
-          -H release/${{ inputs.package-name }}/${{ inputs.package-version }} \
-          -t "release(${{ inputs.package-name }}): v${{ inputs.package-version }}"
-
-      - name: Clear release branch if pull request was not created
-        shell: bash
-        if: failure() && steps.create-pr.outcome == 'failure'
-        run: |
-          git push origin -d \
-          release/${{ inputs.package-name }}/${{ inputs.package-version }}
+          gh pr create --base main --head "release/pureflow/$VERSION" \
+            --title "release(pureflow): v$VERSION" --label release \
+            --no-maintainer-edit --body-file "$NOTES"
