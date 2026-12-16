@@ -1,6 +1,49 @@
 # Changelog
 
 ---
+## [2.0.0]
+
+### Upgrading from 1.x
+
+- Use Dart 3.10 or later. For direct Flutter widget bindings, use Flutter 3.50 or later.
+- Depend on `pureflow: ^2.0.0` and import `package:pureflow/pureflow.dart` in both Dart and Flutter. Remove the `pureflow_flutter` dependency and pass stores and computed values directly to `ValueListenableBuilder` without `.asListenable` or an adapter.
+- Replace `Observable` with `Listenable` and `ValueObservable<T>` with `ValueListenable<T>`. For the removed `ReactiveValueObservable<T>`, use `ValueListenable<T>` for reads and callbacks or `Stream<T>` for stream subscriptions. `Store<T>` and `Computed<T>` implement both.
+
+### Bug Fixes
+
+- **(analysis)** exclude benchmark directory in analysis options - ([81592e5](https://github.com/arxdeus/pureflow/commit/81592e5fcbb9d7b6e3d18b6230c43f5f497493dd))
+- **(example)** copy instead of symlink for examples - ([1157a90](https://github.com/arxdeus/pureflow/commit/1157a90593d708e94c51b5a95fab9c5475827d89))
+- **(pipeline)** preserve subscription outcomes for late asFuture calls - ([ec5b9ed](https://github.com/arxdeus/pureflow/commit/ec5b9edf492f9bd9949c4251619c1dcd272b62fa))
+
+### Documentation
+
+- explain migration from both Flutter adapter entry points - ([5488976](https://github.com/arxdeus/pureflow/commit/54889764c8ed8c71355866e28a65bbb1de40c7ea))
+
+### Features
+
+- **(build)** add Makefile for benchmark management - ([250acc7](https://github.com/arxdeus/pureflow/commit/250acc72a6a08a6396316b43d9d2d8a1a3b0c099))
+- depend on listen and remove the separate Flutter adapter package - ([2c171e3](https://github.com/arxdeus/pureflow/commit/2c171e3c8e2f148f8e728eb80b64f3523ad5d2a3))
+
+### Miscellaneous Chores
+
+- **(analysis)** sync exclude rules across all analysis_options.yaml - ([afee346](https://github.com/arxdeus/pureflow/commit/afee3464c39c20a8583bea38da32bf83f34cbbbd))
+- **(benchmark)** remove benchmark package and update dependencies - ([9727dde](https://github.com/arxdeus/pureflow/commit/9727ddec6fde7d707c0da659cc0ce15ed27d22b1))
+- add OIDC setup to dry publish, coverage boost tests, updated lcov - ([cb67412](https://github.com/arxdeus/pureflow/commit/cb6741251515238ef6cc13f95e98d8582d07dde4))
+
+### Performance
+
+- **(state,pipeline)** shrink hot paths in Store/Computed and pipeline event loop - ([cf74c91](https://github.com/arxdeus/pureflow/commit/cf74c9182c50dc80fdd1330a9f4adb50a48686d2))
+
+### Refactoring
+
+-  [**BREAKING CHANGE**] implement ValueListenable and Stream directly on Store and Computed - ([ed139d3](https://github.com/arxdeus/pureflow/commit/ed139d37646254049853c0c639d92b5a29c2c1d7))
+- make pureflow a single Dart package at the repository root - ([c0dcb49](https://github.com/arxdeus/pureflow/commit/c0dcb498e10c36707d310126ac3a66efb4b46d3b))
+
+### Tests
+
+- verify direct listen interoperability in Dart and Flutter - ([59fbafb](https://github.com/arxdeus/pureflow/commit/59fbafb3cecb19f531e53e30ffcc8420d5968b0b))
+
+---
 ## [1.2.0]
 
 ### Documentation
