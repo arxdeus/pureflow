@@ -77,6 +77,7 @@ analyzer:
     - linux/**
     - tools/**
     - benchmark/**
+    - example/flutter/**
     - "**/*.freezed.dart"
     - "**/*.g.dart"
     - "**/*.gr.dart"

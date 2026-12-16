@@ -1,63 +1,33 @@
 name: Release to pub.dev
+
 on:
   push:
     tags:
-    - '*-v[0-9]+.[0-9]+.[0-9]+'
+      - 'pureflow-v[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
-  setup:
-    runs-on: ubuntu-latest
-    outputs:
-      flutter-matrix: ${{ steps.flutter-matrix.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Get Flutter SDK version constraints and packages
-        id: flutter-matrix
-        # Extract the lower bound from pubspec.yaml and the upper bound from .fvmrc
-        run: |
-          {
-            echo 'matrix<<EOF'
-            jq -cn  --argjson flutter-version "[\"$(cat .fvmrc | jq -r .flutter)\"]" '$ARGS.named'
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
-      - name: Print output values
-        run: |
-          echo "matrix=${{ steps.flutter-matrix.outputs.matrix }}"
   publish:
-    name: "Publish"
-    needs: setup
+    name: Publish
+    if: github.event.created && !github.event.deleted
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       id-token: write
-      contents: write
-    strategy:
-      matrix: ${{ fromJson(needs.setup.outputs.flutter-matrix) }}
     steps:
-    - name: "Checkout repository"
-      uses: actions/checkout@v4
-      with:
-        fetch-tags: true
-        fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - name: "Setup (Flutter ${{ matrix.flutter-version }})"
-      uses: arxdeus/github_workflows/actions/flutter_setup@main
-      with:
-        flutter-version: ${{ matrix.flutter-version }}
+      - name: Check tag against pubspec.yaml
+        shell: bash
+        run: |
+          version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || $GITHUB_REF_NAME != "pureflow-v$version" ]]; then
+            echo '::error::Release tag must match pureflow-vX.Y.Z and the root pubspec.yaml version'
+            exit 1
+          fi
 
-    - name: "Run Dry Publish"
-      shell: bash
-      id: dry-publish
-      run: |
-        PACKAGE_TAG=${{ github.ref_name }}
-        IFS=-v read -r PACKAGE_NAME PACKAGE_VERSION <<< $PACKAGE_TAG
-        echo "package-name=$PACKAGE_NAME" >> $GITHUB_OUTPUT
-        cd packages/$PACKAGE_NAME && flutter pub publish --dry-run
-
-    - name: "Setup OIDC token"
-      uses: dart-lang/setup-dart@v1
-
-    - name: "Run Publish"
-      shell: bash
-      run: |
-         cd packages/${{ steps.dry-publish.outputs.package-name }} && flutter pub publish --force
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - run: dart pub get
+      - run: dart pub publish --dry-run
+      - run: dart pub publish --force
