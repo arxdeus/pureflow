@@ -209,8 +209,7 @@ abstract class ReactiveSource<T> extends Stream<T>
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) =>
-      ReactiveSubscription<T>(this, onData, onDone);
+  }) => ReactiveSubscription<T>(this, onData, onDone);
 
   @override
   bool get isBroadcast => true;

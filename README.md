@@ -5,9 +5,6 @@
 
 **`pureflow`**: [![pureflow](https://img.shields.io/pub/v/pureflow.svg)](https://pub.dev/packages/pureflow)
 
-
-**`pureflow_flutter`**: [![pureflow_flutter](https://img.shields.io/pub/v/pureflow_flutter.svg)](https://pub.dev/packages/pureflow_flutter)
-
 A Pipeline-first reactive state toolkit for Dart and Flutter
 
 Pureflow starts from the problem most UI state libraries leave to you: async work. A `Pipeline` lets you choose how tasks run — sequentially, restartably, droppably, or concurrently — while `Store`, `Computed`, and batching keep the resulting state small and predictable.
@@ -28,18 +25,10 @@ Pureflow starts from the problem most UI state libraries leave to you: async wor
 
 ## Installation
 
-Add Pureflow to your `pubspec.yaml`:
+Use the same package in Dart and Flutter. Pureflow requires Dart 3.10 or later.
 
-```yaml
-dependencies:
-  pureflow: ^1.1.0
-```
-
-For Flutter projects use instead:
-
-```yaml
-dependencies:
-  pureflow_flutter: ^1.0.1
+```sh
+dart pub add pureflow
 ```
 
 ---
@@ -365,75 +354,39 @@ final search = Pipeline(transformer: restartable());
 
 ## Flutter Integration
 
-The `pureflow_flutter` package provides seamless integration with Flutter's widget system through zero-overhead adapters.
-
-### Installation
-
-```yaml
-dependencies:
-  pureflow_flutter: ^1.0.1
-```
-
-### Usage with ValueListenableBuilder
-
-The `asListenable` extension converts any `Store` or `Computed` to a Flutter `ValueListenable`:
+`Store<T>` and `Computed<T>` implement `ValueListenable<T>` from
+[`listen`](https://pub.dev/packages/listen). Flutter 3.50 and later use the same
+interface, so you can pass either object directly to `ValueListenableBuilder`.
+If you used the old Flutter adapter, switch to the `pureflow` import and remove
+the adapter getter from each binding.
 
 ```dart
-// From any stateful piece of your code
-final counter = Store<int>(0);
+import 'package:flutter/widgets.dart';
+import 'package:pureflow/pureflow.dart';
 
-// Inside of any widget `build` method
-@override
-Widget build(BuildContext context) {
-  return ValueListenableBuilder<int>(
-    valueListenable: counter.asListenable,
-    builder: (context, value, child) {
-      return Text('Count: $value');
-    },
-  );
-}
-
-```
-
-### Usage with AnimatedBuilder
-
-Since `ValueListenable` extends `Listenable`, you can use Pureflow with any widget that accepts a `Listenable`:
-
-```dart
-AnimatedBuilder(
-  animation: counter.asListenable,
-  builder: (context, child) => Text('${counter.value}'),
+Widget counterLabel(Store<int> counter) => ValueListenableBuilder<int>(
+  valueListenable: counter,
+  builder: (context, value, child) => Text('Count: $value'),
 );
 ```
 
-### Computed Values in Flutter
-
-Computed values work seamlessly with Flutter widgets:
+A computed value also works with any widget that takes a `Listenable`:
 
 ```dart
-final firstName = Store<String>('John');
-final lastName = Store<String>('Doe');
+final firstName = Store('John');
+final lastName = Store('Doe');
 final fullName = Computed(() => '${firstName.value} ${lastName.value}');
 
-// In widget
-ValueListenableBuilder<String>(
-  valueListenable: fullName.asListenable,
-  builder: (context, name, child) => Text('Hello, $name!'),
+// Inside build():
+ListenableBuilder(
+  listenable: fullName,
+  builder: (context, child) => Text('Hello, ${fullName.value}!'),
 );
 ```
 
-### Zero-Overhead Adapter
-
-The `ValueObservableAdapter` adapter is designed for maximum efficiency:
-
-- **No allocation per access** - Instances are cached and bound using `Expando`
-- **Direct delegation** - All operations forward to Pureflow's listener system
-- **Cached instances** - Same source always returns the same adapter
-
-```dart
-final store = Store<int>(0);
-print(identical(store.asListenable, store.asListenable)); // true
-```
+See the [Flutter example](example/flutter_example.dart) for a complete widget
+with state ownership and disposal. From the repository root, run `flutter pub get`,
+then `dart test` for the Dart suite and `flutter test example/test` for the widget test.
 
 ---
 

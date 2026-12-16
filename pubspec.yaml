@@ -13,6 +13,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   listen: ^1.0.1
+  material_ui: ^1.13.0
   meta: ^1.14.0
   pureflow: any
   test: any

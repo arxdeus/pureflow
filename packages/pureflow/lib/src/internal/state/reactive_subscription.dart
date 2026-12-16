@@ -35,9 +35,9 @@ class ReactiveSubscription<T> extends ListenerNode
     this._source,
     void Function(T)? onData,
     void Function()? onDone,
-  )   : _onData = onData,
-        _onDone = onDone,
-        super(_noop) {
+  ) : _onData = onData,
+      _onDone = onDone,
+      super(_noop) {
     // Check if source is already disposed - inline
     if (_source.status.hasFlag(disposedBit)) {
       onSourceDisposed();

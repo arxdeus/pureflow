@@ -1,6 +1,4 @@
 analyzer:
-  plugins:
-    - dart_code_metrics
   strong-mode:
     implicit-casts: true
     implicit-dynamic: true
