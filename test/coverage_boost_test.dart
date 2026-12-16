@@ -543,30 +543,28 @@ void main() {
     });
 
     test('F5: onData setter replaces handler', () async {
-      final ts = makeTaskStream();
+      // Keep TaskStream active without a second consumer of its source queue.
+      final idle = StreamController<dynamic>();
+      final ts = TaskStream(transformer: (_, __) => idle.stream);
       final received1 = <dynamic>[];
       final received2 = <dynamic>[];
-
       final sub = SourceStreamSubscription(ts, received1.add, null);
-      sub.onData(received2.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await ts.dispose(force: true);
+        await idle.close();
+      });
 
-      // Add an event to the queue and trigger processing
-      final completer = Completer<dynamic>();
+      sub.onData(received2.add);
       final ctx = PipelineEventContext(
         task: (ctx) async => 'test',
-        completer: completer,
+        completer: Completer<dynamic>(),
         taskStream: ts,
       );
+      // add wakes the waiting subscription via Completer.sync().
       ts.add(ctx);
-      await completer.future.catchError((_) => null);
-      await Future<void>.delayed(Duration.zero);
-
-      // The source stream emits the ctx object — received by new handler only
       expect(received1, isEmpty, reason: 'old handler was replaced');
-      expect(received2, isNotEmpty, reason: 'new handler received event');
-
-      sub.cancel();
-      await ts.dispose(force: true);
+      expect(received2, [same(ctx)]);
     });
 
     test('F6: onError setter is no-op (does not crash)', () {
