@@ -3,13 +3,17 @@
 ---
 ## [2.0.0]
 
+### Upgrading from 1.x
+
+- Use Dart 3.10 or later. For direct Flutter widget bindings, use Flutter 3.50 or later.
+- Depend on `pureflow: ^2.0.0` and import `package:pureflow/pureflow.dart` in both Dart and Flutter. Remove the `pureflow_flutter` dependency and pass stores and computed values directly to `ValueListenableBuilder` without `.asListenable` or an adapter.
+- Replace `Observable` with `Listenable` and `ValueObservable<T>` with `ValueListenable<T>`. For the removed `ReactiveValueObservable<T>`, use `ValueListenable<T>` for reads and callbacks or `Stream<T>` for stream subscriptions. `Store<T>` and `Computed<T>` implement both.
+
 ### Bug Fixes
 
 - **(analysis)** exclude benchmark directory in analysis options - ([81592e5](https://github.com/arxdeus/pureflow/commit/81592e5fcbb9d7b6e3d18b6230c43f5f497493dd))
-- **(ci)** `analysis_options` exclude - ([19b9b9e](https://github.com/arxdeus/pureflow/commit/19b9b9e88142dddd31f24fc082c4bbaaa249ca67))
 - **(example)** copy instead of symlink for examples - ([1157a90](https://github.com/arxdeus/pureflow/commit/1157a90593d708e94c51b5a95fab9c5475827d89))
 - **(pipeline)** preserve subscription outcomes for late asFuture calls - ([ec5b9ed](https://github.com/arxdeus/pureflow/commit/ec5b9edf492f9bd9949c4251619c1dcd272b62fa))
-- repair broken example symlinks and pin fvm to installed 3.47.0 - ([ee62ae8](https://github.com/arxdeus/pureflow/commit/ee62ae843716735e84b1004c6574e4e034e52bed))
 
 ### Documentation
 
