@@ -391,9 +391,10 @@ ListenableBuilder(
 );
 ```
 
-See the [Flutter example](example/flutter_example.dart) for a complete widget
-with state ownership and disposal. From the repository root, run `flutter pub get`,
-then `dart test` for the Dart suite and `flutter test example/test` for the widget test.
+See the [Flutter example](example/flutter/lib/main.dart) for a complete widget
+with state ownership and disposal. Run `dart pub get` and `dart test` from the
+repository root. To test Flutter integration, run `flutter pub get` and
+`flutter test` inside `example/flutter`.
 
 ---
 

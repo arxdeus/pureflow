@@ -14,7 +14,8 @@ const _snapshotPaths = <String>[
   'benchmark/lib',
   'benchmark/pubspec.yaml',
   'benchmark/pubspec.lock',
-  'packages/pureflow',
+  'lib',
+  'pubspec.yaml',
 ];
 const _resolvedInputPaths = <String>[
   'benchmark/.dart_tool/package_config.json',

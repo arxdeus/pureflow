@@ -1,22 +1,24 @@
-name: pureflow_workspace
-description: Pureflow workspace
-version: 0.0.0
-publish_to: none
+name: pureflow
+description: A Pipeline-first reactive state toolkit for Dart.
+version: 1.2.0
+repository: https://github.com/arxdeus/pureflow
+homepage: https://github.com/arxdeus/pureflow
+issue_tracker: https://github.com/arxdeus/pureflow/issues
+documentation: https://github.com/arxdeus/pureflow#readme
+
+topics:
+  - state-management
+  - reactive
+  - signals
+  - pipeline
+  - state
 
 environment:
   sdk: ^3.10.0
-  flutter: ">=3.50.0"
+
+dependencies:
+  listen: ^1.0.1
+  meta: ^1.14.0
 
 dev_dependencies:
-  flutter:
-    sdk: flutter
-  flutter_test:
-    sdk: flutter
-  listen: ^1.0.1
-  material_ui: ^1.13.0
-  meta: ^1.14.0
-  pureflow: any
-  test: any
-
-workspace:
-  - packages/pureflow
+  test: ^1.25.0

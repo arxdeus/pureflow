@@ -256,4 +256,6 @@ benchmark/
 test/
 .github/
 coverage/
-example/
+example/flutter/
+.fvmrc
+Makefile
