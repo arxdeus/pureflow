@@ -357,8 +357,11 @@ final search = Pipeline(transformer: restartable());
 `Store<T>` and `Computed<T>` implement `ValueListenable<T>` from
 [`listen`](https://pub.dev/packages/listen). Flutter 3.50 and later use the same
 interface, so you can pass either object directly to `ValueListenableBuilder`.
-If you used the old Flutter adapter, switch to the `pureflow` import and remove
-the adapter getter from each binding.
+
+When migrating, import `package:pureflow/pureflow.dart` instead of the Flutter
+adapter package. Replace both `source.asListenable` and
+`ValueObservableAdapter(source)` with `source`. For explicitly typed read-only
+fields, use `ValueListenable<T>` from `package:flutter/foundation.dart`.
 
 ```dart
 import 'package:flutter/widgets.dart';
