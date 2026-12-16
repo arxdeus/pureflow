@@ -6,7 +6,7 @@ void main() {
   // Basic Operations
   // ============================================================================
 
-  group('ValueObservable.batch - Basic Operations', () {
+  group('batch - Basic Operations', () {
     test('single store update in batch', () {
       final s = Store(0);
       final c = Computed(() => s.value);
@@ -117,7 +117,7 @@ void main() {
   // Notification Behavior
   // ============================================================================
 
-  group('ValueObservable.batch - Notification Behavior', () {
+  group('batch - Notification Behavior', () {
     test('only notifies once after batch', () {
       final s = Store(0);
       var notifyCount = 0;
@@ -276,7 +276,7 @@ void main() {
   // Nesting
   // ============================================================================
 
-  group('ValueObservable.batch - Nesting', () {
+  group('batch - Nesting', () {
     test('nested batch two levels', () {
       final s = Store(0);
       var computeCount = 0;
@@ -428,7 +428,7 @@ void main() {
   // Error Handling
   // ============================================================================
 
-  group('ValueObservable.batch - Error Handling', () {
+  group('batch - Error Handling', () {
     test('exception in batch still flushes', () {
       final s = Store(0);
       final c = Computed(() => s.value);
@@ -538,7 +538,7 @@ void main() {
   // Edge Cases
   // ============================================================================
 
-  group('ValueObservable.batch - Edge Cases', () {
+  group('batch - Edge Cases', () {
     test('empty batch', () {
       final result = batch(() {});
       expect(result, isNull);
@@ -688,7 +688,7 @@ void main() {
   // Performance
   // ============================================================================
 
-  group('ValueObservable.batch - Performance', () {
+  group('batch - Performance', () {
     test('many signals in single batch', () {
       final signals = List.generate(100, (i) => Store(0));
       var computeCount = 0;
@@ -810,7 +810,7 @@ void main() {
   // Complex Scenarios
   // ============================================================================
 
-  group('ValueObservable.batch - Complex Scenarios', () {
+  group('batch - Complex Scenarios', () {
     test('batch with computed chain', () {
       final s = Store(1);
       final c1 = Computed(() => s.value * 2);
@@ -1196,7 +1196,7 @@ void main() {
   // Listener Coalescing (regression)
   // ============================================================================
 
-  group('ValueObservable.batch - Listener Coalescing (regression)', () {
+  group('batch - Listener Coalescing (regression)', () {
     test(
         'computed listener fires once when batch updates multiple dependencies',
         () {

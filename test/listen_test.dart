@@ -1,4 +1,4 @@
-import 'package:listen/listen.dart';
+import 'package:listen/listen.dart' as listen;
 import 'package:pureflow/pureflow.dart';
 import 'package:test/test.dart';
 
@@ -10,6 +10,8 @@ void main() {
     addTearDown(doubled.dispose);
 
     final ValueListenable<int> value = doubled;
+    final streams = <Stream<int>>[count, doubled];
+    expect(streams, everyElement(isA<listen.ValueListenable<int>>()));
     final changes = <int>[value.value];
     void record() => changes.add(value.value);
 
@@ -27,13 +29,12 @@ void main() {
 
   test('listen can merge a Store with a native ValueNotifier', () {
     final count = Store(0);
-    final other = ValueNotifier(0);
+    final other = listen.ValueNotifier(0);
     addTearDown(count.dispose);
     addTearDown(other.dispose);
 
-    final ValueObservable<int> source = count;
-    final merged = Listenable.merge([source, other]);
-    expect(merged, isA<Observable>());
+    final ValueListenable<int> source = count;
+    final Listenable merged = listen.Listenable.merge([source, other]);
     var calls = 0;
     void record() => calls++;
 

@@ -7,7 +7,7 @@ void main() {
   // Basic Operations
   // ============================================================================
 
-  group('ValueObservable - Basic Operations', () {
+  group('Store - Basic Operations', () {
     test('creates store with initial int value', () {
       final s = Store(42);
       expect(s.value, 42);
@@ -88,7 +88,7 @@ void main() {
   // Value Types
   // ============================================================================
 
-  group('ValueObservable - Value Types', () {
+  group('Store - Value Types', () {
     test('handles nullable int type with non-null value', () {
       final s = Store<int?>(42);
       expect(s.value, 42);
@@ -187,7 +187,7 @@ void main() {
   // Equality Behavior
   // ============================================================================
 
-  group('ValueObservable - Equality Behavior', () {
+  group('Store - Equality Behavior', () {
     test('same int value does not trigger computed recomputation', () {
       final s = Store(42);
       var computeCount = 0;
@@ -290,7 +290,7 @@ void main() {
   // Dispose Behavior
   // ============================================================================
 
-  group('ValueObservable - Dispose Behavior', () {
+  group('Store - Dispose Behavior', () {
     test('disposed store ignores writes', () {
       final s = Store(42);
       s.dispose();
@@ -349,7 +349,7 @@ void main() {
   // Edge Cases
   // ============================================================================
 
-  group('ValueObservable - Edge Cases', () {
+  group('Store - Edge Cases', () {
     test('store with deeply nested object', () {
       final nested = {
         'level1': {
@@ -477,7 +477,7 @@ void main() {
   // CompositeView Integration
   // ============================================================================
 
-  group('ValueObservable - CompositeView Integration', () {
+  group('Store - CompositeView Integration', () {
     test('computed tracks store dependency', () {
       final s = Store(10);
       final c = Computed(() => s.value * 2);
