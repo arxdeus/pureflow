@@ -186,17 +186,21 @@ final user = Store<User>(User(name: 'Alice'),
 );
 ```
 
-#### Stream Support
+#### Read-only values and streams
 
-Every `Store` and `Computed` is also a `Stream`, making it compatible with `StreamBuilder` and other stream-based APIs:
+`Store<T>` and `Computed<T>` implement both `ValueListenable<T>` and `Stream<T>`
+directly. Pureflow re-exports `Listenable` and `ValueListenable` from `listen`.
+Use `ValueListenable<T>` for read-only access and `Stream<T>` for stream consumers:
 
 ```dart
-final name = Store<String>('Alice');
+import 'package:pureflow/pureflow.dart';
 
-// Subscribe to changes
-final sub = name.listen((value) {
-  print('Name is now: $value');
-});
+final name = Store('Alice');
+final ValueListenable<String> displayName = name;
+final Stream<String> changes = name;
+
+print(displayName.value); // Alice
+final sub = changes.listen((value) => print('Name is now: $value'));
 ```
 
 ---

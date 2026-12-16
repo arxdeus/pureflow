@@ -4,10 +4,10 @@
 /// Computed, and batching keep state small and predictable.
 library;
 
+export 'package:listen/listen.dart' show Listenable, ValueListenable;
+
 export 'src/batch.dart' show batch;
 export 'src/computed.dart' show Computed;
-export 'src/interfaces.dart'
-    show Observable, ReactiveValueObservable, ValueObservable;
 export 'src/observer.dart' show FlowKind, FlowObserver, Pureflow;
 export 'src/pipeline.dart'
     show EventMapper, EventTransformer, Pipeline, PipelineEventContext;

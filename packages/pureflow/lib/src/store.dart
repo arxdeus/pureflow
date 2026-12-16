@@ -1,5 +1,5 @@
+import 'package:listen/listen.dart' show ValueListenable;
 import 'package:pureflow/src/implementation/state/store_impl.dart';
-import 'package:pureflow/src/interfaces.dart';
 
 // ============================================================================
 // Store - Public Interface
@@ -10,6 +10,8 @@ import 'package:pureflow/src/interfaces.dart';
 /// [Store] is the fundamental building block for reactive state management
 /// in Pureflow. It wraps a value of type [T] and automatically notifies
 /// all listeners and dependent `Computed` values when the value changes.
+/// Expose it as a [ValueListenable] for read-only access or as a [Stream]
+/// for subscriptions that receive the current value and subsequent updates.
 ///
 /// ## Features
 ///
@@ -69,7 +71,7 @@ import 'package:pureflow/src/interfaces.dart';
 /// ## Type Parameters
 ///
 /// - [T]: The type of value stored in this reactive store.
-abstract class Store<T> implements ReactiveValueObservable<T> {
+abstract class Store<T> implements ValueListenable<T>, Stream<T> {
   /// An optional label for debugging and observation.
   String? get debugLabel;
 

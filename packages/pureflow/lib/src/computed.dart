@@ -1,5 +1,5 @@
+import 'package:listen/listen.dart' show ValueListenable;
 import 'package:pureflow/src/implementation/state/computed_impl.dart';
-import 'package:pureflow/src/interfaces.dart';
 
 // ============================================================================
 // Computed - Public Interface
@@ -7,6 +7,7 @@ import 'package:pureflow/src/interfaces.dart';
 
 /// A derived reactive value that automatically tracks its dependencies and
 /// recomputes lazily when they change.
+/// Use it directly as a [ValueListenable] or subscribe to it as a [Stream].
 ///
 /// [Computed] is the core primitive for derived state in Pureflow. It wraps
 /// a computation function and automatically:
@@ -81,7 +82,7 @@ import 'package:pureflow/src/interfaces.dart';
 /// - Computation is O(dependencies) for dependency tracking
 /// - Value access is O(1) when not dirty
 /// - Memory usage is proportional to the number of dependencies
-abstract class Computed<T> implements ReactiveValueObservable<T> {
+abstract class Computed<T> implements ValueListenable<T>, Stream<T> {
   /// Creates a new [Computed] with the given computation function.
   ///
   /// The [compute] function defines how to derive the value from its
@@ -126,9 +127,11 @@ abstract class Computed<T> implements ReactiveValueObservable<T> {
   /// If [compute] throws an exception, it will propagate to the caller of
   /// [value]. The computed remains in a dirty state and will re-execute
   /// on the next access.
-  factory Computed(T Function() compute,
-          {bool Function(T, T)? equality, String? debugLabel}) =>
-      ComputedImpl<T>(compute, equality: equality, debugLabel: debugLabel);
+  factory Computed(
+    T Function() compute, {
+    bool Function(T, T)? equality,
+    String? debugLabel,
+  }) => ComputedImpl<T>(compute, equality: equality, debugLabel: debugLabel);
 
   /// An optional label for debugging and observation.
   String? get debugLabel;
