@@ -40,11 +40,11 @@ class CartController {
     () => _subtotal.value - _discount.value,
   );
 
-  ValueObservable<List<CartItem>> get items => _items;
-  ValueObservable<double> get discountRate => _discountRate;
-  ValueObservable<double> get subtotal => _subtotal;
-  ValueObservable<double> get discount => _discount;
-  ValueObservable<double> get total => _total;
+  ValueListenable<List<CartItem>> get items => _items;
+  ValueListenable<double> get discountRate => _discountRate;
+  ValueListenable<double> get subtotal => _subtotal;
+  ValueListenable<double> get discount => _discount;
+  ValueListenable<double> get total => _total;
 
   void addItem(CartItem item) {
     _items.update((items) {

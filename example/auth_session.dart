@@ -41,9 +41,9 @@ class AuthSession {
     () => _user.value != null,
   );
 
-  ValueObservable<User?> get user => _user;
-  ValueObservable<bool> get isLoading => _isLoading;
-  ValueObservable<bool> get isAuthenticated => _isAuthenticated;
+  ValueListenable<User?> get user => _user;
+  ValueListenable<bool> get isLoading => _isLoading;
+  ValueListenable<bool> get isAuthenticated => _isAuthenticated;
 
   Future<void> login(String email) {
     return _pipeline.run<void>((context) async {
