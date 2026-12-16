@@ -20,7 +20,7 @@ import 'package:pureflow/src/observer.dart';
 @internal
 class ComputedImpl<T> extends DependentSource<T> implements Computed<T> {
   ComputedImpl(this._compute, {bool Function(T, T)? equality, this.debugLabel})
-      : _equals = equality {
+    : _equals = equality {
     // Start dirty so the first read computes.
     status = dirtyBit;
     final observer = Pureflow.observer;

@@ -45,10 +45,11 @@ export 'implementation/pipeline/pipeline.dart' show PipelineEventContext;
 ///   transformer: sequential(),
 /// );
 /// ```
-typedef EventTransformer<E, R> = Stream<R> Function(
-  Stream<E> source,
-  Stream<R> Function(E event) process,
-);
+typedef EventTransformer<E, R> =
+    Stream<R> Function(
+      Stream<E> source,
+      Stream<R> Function(E event) process,
+    );
 
 /// A function that maps a single event to a stream of results.
 ///

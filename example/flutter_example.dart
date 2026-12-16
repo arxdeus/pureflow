@@ -1,7 +1,5 @@
-// ignore_for_file: depend_on_referenced_packages
-
-import 'package:flutter/material.dart';
-import 'package:pureflow_flutter/pureflow_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pureflow/pureflow.dart';
 
 void main() {
   runApp(const MyApp());
@@ -83,7 +81,7 @@ class _CounterPageState extends State<CounterPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             ValueListenableBuilder<int>(
-              valueListenable: controller.counter.asListenable,
+              valueListenable: controller.counter,
               builder: (context, value, child) {
                 return Text(
                   'Counter: $value',
@@ -93,7 +91,7 @@ class _CounterPageState extends State<CounterPage> {
             ),
             const SizedBox(height: 20),
             ValueListenableBuilder<int>(
-              valueListenable: controller.doubled.asListenable,
+              valueListenable: controller.doubled,
               builder: (context, value, child) {
                 return Text(
                   'Doubled: $value',
@@ -103,7 +101,7 @@ class _CounterPageState extends State<CounterPage> {
             ),
             const SizedBox(height: 20),
             ValueListenableBuilder<int>(
-              valueListenable: controller.result.asListenable,
+              valueListenable: controller.result,
               builder: (context, value, child) {
                 return Text(
                   'Counter × Multiplier: $value',
@@ -117,7 +115,7 @@ class _CounterPageState extends State<CounterPage> {
               children: [
                 const Text('Multiplier: '),
                 ValueListenableBuilder<int>(
-                  valueListenable: controller.multiplier.asListenable,
+                  valueListenable: controller.multiplier,
                   builder: (context, value, child) {
                     return Text(
                       '$value',

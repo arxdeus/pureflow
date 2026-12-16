@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:listen/listen.dart' show ValueListenable, VoidCallback;
 import 'package:meta/meta.dart';
 import 'package:pureflow/src/common/bit_flags.dart';
-import 'package:pureflow/src/interfaces.dart';
 import 'package:pureflow/src/internal/state/dependency_node.dart';
 import 'package:pureflow/src/internal/state/globals.dart';
 import 'package:pureflow/src/internal/state/listener_node.dart';
@@ -22,7 +22,7 @@ export 'reactive_subscription.dart';
 /// Uses separate linked lists for callback listeners and reactive dependencies.
 @internal
 abstract class ReactiveSource<T> extends Stream<T>
-    implements ValueObservable<T>, ReactiveSourceLike<T> {
+    implements ValueListenable<T>, ReactiveSourceLike<T> {
   /// Head of linked list of callback listeners.
   ListenerNode? listeners;
 
@@ -209,8 +209,7 @@ abstract class ReactiveSource<T> extends Stream<T>
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) =>
-      ReactiveSubscription<T>(this, onData, onDone);
+  }) => ReactiveSubscription<T>(this, onData, onDone);
 
   @override
   bool get isBroadcast => true;

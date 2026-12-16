@@ -13,7 +13,7 @@ import 'package:pureflow/src/store.dart';
 @internal
 class StoreImpl<T> extends ReactiveSource<T> implements Store<T> {
   StoreImpl(this._value, {bool Function(T, T)? equality, this.debugLabel})
-      : _equals = equality {
+    : _equals = equality {
     final observer = Pureflow.observer;
     observer?.onCreated?.call(debugLabel, FlowKind.store);
   }

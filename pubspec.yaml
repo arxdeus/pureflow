@@ -4,14 +4,19 @@ version: 0.0.0
 publish_to: none
 
 environment:
-  sdk: ^3.6.0
-  flutter: ">=3.32.0"
+  sdk: ^3.10.0
+  flutter: ">=3.50.0"
 
 dev_dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  listen: ^1.0.1
+  material_ui: ^1.13.0
   meta: ^1.14.0
-  test: any
   pureflow: any
+  test: any
 
 workspace:
-- packages/pureflow
-- packages/pureflow_flutter
+  - packages/pureflow

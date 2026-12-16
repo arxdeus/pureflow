@@ -28,13 +28,12 @@ class SinglePipelineEventStream extends Stream<dynamic> {
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) =>
-      SinglePipelineEventSubscription(
-        event,
-        onStreamClosed,
-        onData,
-        onDone,
-      );
+  }) => SinglePipelineEventSubscription(
+    event,
+    onStreamClosed,
+    onData,
+    onDone,
+  );
 }
 
 @internal
@@ -47,6 +46,8 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
   int _statusFlag = 0;
   Completer<void>? _resumeCompleter;
   Future<void>? _taskFuture;
+  // Late asFuture calls must see the same outcome as pending calls, even
+  // after the subscription has closed and left the active event set.
   Object? _lastData;
   Object? _lastError;
   StackTrace? _lastStackTrace;
@@ -181,10 +182,6 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
     // Always call onDone when stream closes to store completion to asyncExpand
     _invokeDoneHandlerIfNeeded();
     _completeResumeCompleter();
-    // Clear references to help GC
-    _lastData = null;
-    _lastError = null;
-    _lastStackTrace = null;
   }
 
   @override
@@ -261,9 +258,9 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
   void _completeAsFutureWithSuccess() {
     final statusFlag = _statusFlag;
     if (statusFlag.hasFlag(asFutureCompletedBit)) return;
+    _statusFlag = statusFlag.setFlag(asFutureCompletedBit);
     final requests = _asFutureRequests;
     if (requests == null || requests.isEmpty) return;
-    _statusFlag = statusFlag.setFlag(asFutureCompletedBit);
     final length = requests.length;
     final lastData = _lastData;
     // Use indexed loop for better performance
@@ -276,9 +273,9 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
   void _completeAsFutureWithError(Object error, StackTrace stackTrace) {
     final statusFlag = _statusFlag;
     if (statusFlag.hasFlag(asFutureCompletedBit)) return;
+    _statusFlag = statusFlag.setFlag(asFutureCompletedBit);
     final requests = _asFutureRequests;
     if (requests == null || requests.isEmpty) return;
-    _statusFlag = statusFlag.setFlag(asFutureCompletedBit);
     final length = requests.length;
     // Use indexed loop for better performance
     for (var index = 0; index < length; index++) {

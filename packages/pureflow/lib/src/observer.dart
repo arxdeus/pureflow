@@ -57,7 +57,8 @@ class FlowObserver {
     FlowKind kind,
     Object? oldValue,
     Object? newValue,
-  )? onObservableChanged;
+  )?
+  onObservableChanged;
 
   /// Called when [Pipeline.run] is invoked.
   ///
@@ -66,7 +67,8 @@ class FlowObserver {
   final void Function(
     String? pipelineLabel,
     String? eventLabel,
-  )? onPipelineEvent;
+  )?
+  onPipelineEvent;
 
   /// Called when a new [Store], [Computed], or [Pipeline] is created.
   ///
@@ -75,7 +77,8 @@ class FlowObserver {
   final void Function(
     String? debugLabel,
     FlowKind kind,
-  )? onCreated;
+  )?
+  onCreated;
 
   /// Creates a `FlowObserver` with optional callbacks.
   const FlowObserver({
