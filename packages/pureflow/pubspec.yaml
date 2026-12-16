@@ -15,7 +15,8 @@ topics:
   - state
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.10.0
 
 dependencies:
+  listen: ^1.0.1
   meta: ^1.14.0

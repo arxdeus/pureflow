@@ -13,7 +13,6 @@ on:
         required: true
         options:
         - pureflow
-        - pureflow_flutter
       package-version:
         type: string
         default: '0.0.0'
