@@ -34,7 +34,7 @@ void main() {
     addTearDown(other.dispose);
 
     final ValueListenable<int> source = count;
-    final Listenable merged = listen.Listenable.merge([source, other]);
+    final merged = Listenable.merge([source, other]);
     var calls = 0;
     void record() => calls++;
 
