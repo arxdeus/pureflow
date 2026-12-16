@@ -2,27 +2,26 @@ name: Codecheck
 
 on:
   workflow_dispatch:
-  workflow_call:
   pull_request:
-    types:
-      - opened
-      - reopened
-    branches:
-      - 'main'
+    branches: [main]
   push:
-    branches:
-      - "**"
+    branches: [main]
 
 permissions:
   contents: read
-  actions: read
-  checks: write
-
-env:
-  FLUTTER_TEST_REPORT: ${{github.workspace}}/flutter-test-report.json
 
 jobs:
   code_check:
-    uses: arxdeus/github_workflows/.github/workflows/dart_monorepo_code_check.yaml@main
-    with:
-      line-length: 80
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed packages/pureflow/lib
+      - run: dart analyze --fatal-infos
+      - run: dart test
+      - run: flutter test --no-pub example/test

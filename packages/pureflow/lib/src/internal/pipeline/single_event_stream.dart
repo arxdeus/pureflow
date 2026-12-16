@@ -28,13 +28,12 @@ class SinglePipelineEventStream extends Stream<dynamic> {
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) =>
-      SinglePipelineEventSubscription(
-        event,
-        onStreamClosed,
-        onData,
-        onDone,
-      );
+  }) => SinglePipelineEventSubscription(
+    event,
+    onStreamClosed,
+    onData,
+    onDone,
+  );
 }
 
 @internal

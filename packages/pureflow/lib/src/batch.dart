@@ -16,8 +16,11 @@ const int _initialBatchCapacity = 64;
 
 /// Pre-allocated batch buffer.
 /// Non-final to allow replacement when shrinking after large batches.
-List<ReactiveSource<Object?>?> batchBuffer =
-    List.filled(_initialBatchCapacity, null, growable: true);
+List<ReactiveSource<Object?>?> batchBuffer = List.filled(
+  _initialBatchCapacity,
+  null,
+  growable: true,
+);
 int batchCount = 0;
 
 /// Runs a function within a batch context, deferring all notifications.
