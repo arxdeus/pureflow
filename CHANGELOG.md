@@ -1,5 +1,16 @@
 # Changelog
 
+---
+## [2.0.1]
+
+### Bug Fixes
+
+- **(pipeline)** skip busy droppable events before invoking the mapper - ([10ccc08](https://github.com/arxdeus/pureflow/commit/10ccc08f8ed327e22b98cd8d8a1271ee812526ab))
+
+### Performance
+
+- **(pipeline)** reuse source wakeups and avoid capturing stacks on skips - ([3f3705e](https://github.com/arxdeus/pureflow/commit/3f3705eedcf75abc32cc41c43af151dd454ff6c4))
+
 ## [Unreleased]
 
 - Fix `droppable()` invoking the mapper and task before cancelling them.
