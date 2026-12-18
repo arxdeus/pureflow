@@ -75,8 +75,12 @@ final droppablePipeline = Pipeline(transformer: droppable());
 final concurrentPipeline = Pipeline(transformer: concurrent());
 ```
 
-For advanced use cases, you can still pass any custom `EventTransformer` to
-`Pipeline`.
+`droppable()` skips new tasks **without calling them** while another task is
+running. A skipped `run<void>` completes normally, `run<T?>` returns `null`,
+and `run<T>` with a non-nullable result throws `PipelineSkippedException`.
+
+Custom `EventTransformer`s can skip work the same way: call `event.skip()`
+when `event is SkippableEvent` instead of calling `process(event)`.
 
 #### Cancellation pattern
 

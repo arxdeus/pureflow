@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:meta/meta.dart';
 import 'package:pureflow/src/internal/pipeline/task_stream.dart';
+import 'package:pureflow/src/pipeline.dart'
+    show PipelineSkippedException, SkippableEvent;
 
 /// Context object passed to pipeline tasks providing access to cancellation state.
 ///
@@ -56,7 +58,7 @@ import 'package:pureflow/src/internal/pipeline/task_stream.dart';
 ///   return results;
 /// });
 /// ```
-final class PipelineEventContext {
+final class PipelineEventContext implements SkippableEvent {
   /// The async task function to be executed.
   @internal
   final Future<dynamic> Function(PipelineEventContext context) task;
@@ -66,6 +68,7 @@ final class PipelineEventContext {
   final Completer<dynamic> completer;
 
   final TaskStream _taskStream;
+  final bool _acceptsNull;
 
   bool _isCancelled = false;
 
@@ -74,8 +77,10 @@ final class PipelineEventContext {
   PipelineEventContext({
     required this.task,
     required this.completer,
+    required bool acceptsNull,
     required TaskStream taskStream,
-  }) : _taskStream = taskStream;
+  }) : _taskStream = taskStream,
+       _acceptsNull = acceptsNull;
 
   /// Returns whether this task is still active and should continue execution.
   ///
@@ -116,6 +121,23 @@ final class PipelineEventContext {
   @internal
   @pragma('vm:prefer-inline')
   void cancel() => _isCancelled = true;
+
+  @override
+  void skip() {
+    if (_isCancelled || completer.isCompleted) return;
+    cancel();
+    if (_acceptsNull) {
+      completer.complete();
+    } else {
+      // Skipping is expected for fire-and-forget runs. Mark the error handled
+      // before completing synchronously. Awaiters still receive the exception.
+      completer.future.ignore();
+      completer.completeError(
+        const PipelineSkippedException(),
+        StackTrace.current,
+      );
+    }
+  }
 
   /// Cancels this event and resolves its [completer] for an event that never
   /// entered the processing stream (rejected by a disposed/inactive pipeline,

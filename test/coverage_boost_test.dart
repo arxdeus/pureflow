@@ -126,7 +126,7 @@ void main() {
       await sourceController.close();
     });
 
-    test('D4: process throws on second event (inner active) — error propagated',
+    test('D4: busy droppable never calls process for the second event',
         () async {
       final transformer = droppable<String, String>();
       final sourceController = StreamController<String>();
@@ -160,12 +160,12 @@ void main() {
       sourceController.add('first');
       await Future<void>.delayed(Duration.zero);
 
-      // Send second event while inner active — process throws → catch block (line 93-94)
+      // The second event must not reach the throwing mapper.
       sourceController.add('second');
       await Future<void>.delayed(Duration.zero);
 
-      expect(errors, hasLength(1));
-      expect(errors.first, isA<StateError>());
+      expect(callCount, 1);
+      expect(errors, isEmpty);
 
       firstCompleter.complete();
       await Future<void>.delayed(Duration.zero);
@@ -260,6 +260,7 @@ void main() {
       final ctx = PipelineEventContext(
         task: task,
         completer: completer,
+        acceptsNull: true,
         taskStream: taskStream,
       );
       final sub = SinglePipelineEventSubscription(
@@ -559,6 +560,7 @@ void main() {
       final ctx = PipelineEventContext(
         task: (ctx) async => 'test',
         completer: Completer<dynamic>(),
+        acceptsNull: true,
         taskStream: ts,
       );
       // add wakes the waiting subscription via Completer.sync().

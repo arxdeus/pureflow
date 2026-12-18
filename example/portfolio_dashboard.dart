@@ -158,10 +158,7 @@ Future<void> main() async {
     print('  tap #$attempt');
     return refreshPipeline.run<void>((context) async {
       await Future<void>.delayed(const Duration(milliseconds: 80));
-      if (!context.isActive) {
-        print('  tap #$attempt dropped — a refresh was already in flight');
-        return;
-      }
+      if (!context.isActive) return;
 
       refreshesPerformed++;
       // Apply fresh quotes atomically — pipelines and batch compose.

@@ -10,7 +10,13 @@ export 'src/batch.dart' show batch;
 export 'src/computed.dart' show Computed;
 export 'src/observer.dart' show FlowKind, FlowObserver, Pureflow;
 export 'src/pipeline.dart'
-    show EventMapper, EventTransformer, Pipeline, PipelineEventContext;
+    show
+        EventMapper,
+        EventTransformer,
+        Pipeline,
+        PipelineEventContext,
+        PipelineSkippedException,
+        SkippableEvent;
 export 'src/store.dart' show Store;
 export 'src/transformers.dart'
     show concurrent, droppable, restartable, sequential;

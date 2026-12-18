@@ -41,6 +41,7 @@ class PipelineImpl implements Pipeline {
       PipelineEventContext(
         task: task,
         completer: completer,
+        acceptsNull: null is R,
         taskStream: _taskStream,
       ),
     );

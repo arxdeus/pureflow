@@ -27,7 +27,10 @@ EventTransformer<dynamic, dynamic> takeFirstN(int n) =>
         onListen: () {
           sourceSub = source.listen(
             (event) {
-              if (count >= n) return; // drop
+              if (count >= n) {
+                if (event is SkippableEvent) event.skip();
+                return;
+              }
               count++;
               late StreamSubscription<dynamic> inner;
               inner = process(event).listen(
@@ -64,130 +67,59 @@ void main() {
   // =========================================================================
 
   group('droppable – dropped event run() outcome', () {
-    test('dropped task run() future completes with task return value',
-        () async {
+    test('nullable and void runs settle without starting while busy', () async {
       final pipeline = Pipeline(transformer: droppable());
-      final blocker = Completer<void>();
+      final blocker = Completer<int>();
+      final first = pipeline.run((_) => blocker.future);
+      var calls = 0;
 
-      // Task 1 blocks until we release it.
-      final future1 = pipeline.run<int>((ctx) async {
+      final skipped = pipeline.run<int?>((_) async => ++calls);
+      final skippedVoid = pipeline.run<void>((_) async {
+        calls++;
         await blocker.future;
-        return 1;
       });
+      expect(await skipped.timeout(const Duration(seconds: 2)), isNull);
+      await skippedVoid.timeout(const Duration(seconds: 2));
+      expect(calls, 0);
 
-      // Give the event loop a chance to start task 1.
-      await Future<void>.value();
-
-      // Task 2 is dropped because task 1 is still running.
-      final future2 = pipeline.run<int>((ctx) async => 2);
-
-      blocker.complete();
-      final result1 = await future1;
-      final result2 = await future2.timeout(const Duration(seconds: 2));
-
-      expect(result1, 1);
-      // Dropped task still ran – returns its own value.
-      expect(result2, 2);
-
+      blocker.complete(42);
+      expect(await first, 42);
       await pipeline.dispose();
     });
 
-    test('dropped task with async gap sees isActive false', () async {
-      final pipeline = Pipeline(transformer: droppable());
-      final blocker = Completer<void>();
-
-      final future1 = pipeline.run<int>((ctx) async {
-        await blocker.future;
-        return 10;
-      });
-
-      await Future<void>.value();
-
-      // Dropped task with an async yield before isActive check.
-      final future2 = pipeline.run<int>((ctx) async {
-        await Future<
-            void>.value(); // yield to event loop so cancel() fires first
-        if (!ctx.isActive) return -1;
-        return 20;
-      });
-
-      blocker.complete();
-      await future1;
-      final result2 = await future2.timeout(const Duration(seconds: 2));
-
-      // After async gap, context is inactive for dropped task.
-      expect(result2, -1);
-
-      await pipeline.dispose();
-    });
-
-    test(
-        'dropped task with NO async gap sees isActive true (runs before cancel)',
+    test('non-nullable runs report a skip instead of executing the task',
         () async {
       final pipeline = Pipeline(transformer: droppable());
       final blocker = Completer<void>();
+      final first = pipeline.run((_) => blocker.future);
+      var calls = 0;
 
-      final future1 = pipeline.run<int>((ctx) async {
-        await blocker.future;
-        return 10;
+      final skipped = pipeline.run<int>((_) {
+        calls++;
+        throw StateError('must not run');
       });
-
+      unawaited(pipeline.run<int>((_) async => ++calls));
       await Future<void>.value();
-
-      // Dropped task: synchronous isActive check happens BEFORE cancel() fires.
-      final future2 = pipeline.run<int>((ctx) async {
-        // No await here — runs before droppedSubscription.cancel() is called.
-        if (!ctx.isActive) return -1;
-        return 20;
-      });
+      await expectLater(
+        skipped.timeout(const Duration(seconds: 2)),
+        throwsA(isA<PipelineSkippedException>()),
+      );
+      expect(calls, 0);
 
       blocker.complete();
-      await future1;
-      final result2 = await future2.timeout(const Duration(seconds: 2));
-
-      // Synchronous path: isActive is still true when checked.
-      expect(result2, 20);
-
+      await first;
+      expect(await pipeline.run<int>((_) async => 42), 42);
       await pipeline.dispose();
     });
 
-    test('async-throwing dropped task propagates error to its run() future',
-        () async {
+    test('a failed task releases the slot before the caller retries', () async {
       final pipeline = Pipeline(transformer: droppable());
-      final blocker = Completer<void>();
-
-      final future1 = pipeline.run<int>((ctx) async {
-        await blocker.future;
-        return 1;
-      });
-
-      await Future<void>.value();
-
-      // Dropped task that throws asynchronously (after yielding).
-      // Set up error capture before any awaits to avoid unhandled future error.
-      Object? capturedError;
-      final future2 = pipeline.run<int>((ctx) async {
-        await Future<void>.value();
-        throw StateError('dropped-boom');
-      });
-      // Attach error handler immediately to prevent unhandled error.
-      final handledFuture2 = future2.onError<StateError>((e, _) {
-        capturedError = e;
-        return -99;
-      });
-
-      blocker.complete();
-      await future1;
-      await handledFuture2.timeout(const Duration(seconds: 2));
-
-      // Error reached the caller.
-      expect(capturedError, isA<StateError>());
-      expect((capturedError! as StateError).message, 'dropped-boom');
-
-      // Pipeline still functional.
-      final result = await pipeline.run<int>((ctx) async => 99);
-      expect(result, 99);
-
+      try {
+        await pipeline.run<void>((_) async => throw const FormatException());
+        fail('expected a task failure');
+      } on FormatException {
+        expect(await pipeline.run<int>((_) async => 42), 42);
+      }
       await pipeline.dispose();
     });
   });
@@ -773,18 +705,15 @@ void main() {
   group('custom EventTransformer', () {
     test('takeFirstN(2) processes only first 2 events', () async {
       final pipeline = Pipeline(transformer: takeFirstN(2));
-      final blocker = Completer<void>();
-
-      // We need tasks to start and be observable; use sequential-style with blocking.
       final f1 = pipeline.run<int>((ctx) async => 10);
       final f2 = pipeline.run<int>((ctx) async => 20);
 
       final results =
           await Future.wait([f1, f2]).timeout(const Duration(seconds: 5));
       expect(results, [10, 20]);
-
+      final extra = pipeline.run<int?>((_) async => 30);
+      expect(await extra.timeout(const Duration(seconds: 2)), isNull);
       await pipeline.dispose();
-      blocker.complete(); // no-op but keeps linter happy
     });
 
     test('custom passthrough transformer logs and forwards results', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:pureflow/pureflow.dart';
+import 'package:pureflow/src/common/synchronous_future.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -68,7 +69,7 @@ void main() {
       await pipeline.dispose(force: true);
     });
 
-    test('droppable cancels new runs while one is active', () async {
+    test('droppable skips new runs before invoking the callback', () async {
       final pipeline = Pipeline(transformer: droppable());
       final firstMayComplete = Completer<void>();
       final sideEffects = <String>[];
@@ -78,19 +79,27 @@ void main() {
         if (context.isActive) sideEffects.add('first');
         return 'first';
       });
-      final second = pipeline.run((context) async {
-        await Future<void>.delayed(Duration.zero);
-        if (context.isActive) sideEffects.add('second');
-        return 'second';
+      final second = pipeline.run<void>((context) async {
+        sideEffects.add('second');
       });
 
-      await Future<void>.delayed(Duration.zero);
+      await second.timeout(const Duration(seconds: 2));
+      expect(sideEffects, isEmpty);
       firstMayComplete.complete();
 
       expect(await first, 'first');
-      expect(await second, 'second');
+      expect(await pipeline.run((_) async => 'next'), 'next');
       expect(sideEffects, ['first']);
-      await pipeline.dispose(force: true);
+      await pipeline.dispose();
+    });
+
+    test('droppable releases a synchronously completed task', () async {
+      final pipeline = Pipeline(transformer: droppable());
+      final first = pipeline.run<int>((_) => const SynchronousFuture(1));
+      final second = pipeline.run<int>((_) => const SynchronousFuture(2));
+      expect(await first, 1);
+      expect(await second, 2);
+      await pipeline.dispose();
     });
 
     test('restartable cancels active run when a newer run starts', () async {

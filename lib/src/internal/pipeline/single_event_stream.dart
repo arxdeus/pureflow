@@ -80,18 +80,14 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
       }
       final result = await taskFuture;
       final statusFlag = _statusFlag;
+      final completer = evt.completer;
       if (!statusFlag.hasFlag(canceledBit) && evt.isActive) {
-        // Complete the caller's future first.
-        final completer = evt.completer;
-        if (!completer.isCompleted) {
-          completer.complete(result);
-        }
         _lastData = result;
 
-        // Wait for resume only when actually paused; the common (unpaused)
-        // path stays fully synchronous — no extra microtask per event.
-        if (_statusFlag.hasFlag(pausedBit)) {
+        // A paused result stream must not block the caller's future.
+        if (statusFlag.hasFlag(pausedBit)) {
           final resumeCompleter = _resumeCompleter ??= Completer<void>();
+          if (!completer.isCompleted) completer.complete(result);
           await resumeCompleter.future;
           _resumeCompleter = null;
         }
@@ -100,27 +96,19 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
           _invokeDoneHandlerIfNeeded();
           _completeAsFutureWithSuccess();
         }
-      } else {
-        // Task was cancelled, but still complete the completer to avoid hanging
-        final completer = evt.completer;
-        if (!completer.isCompleted) {
-          completer.complete(result);
-        }
       }
+      // Sync listeners can submit more work immediately after `await run()`.
+      // Give the transformer its done signal before waking them.
+      if (!completer.isCompleted) completer.complete(result);
     } catch (error, stackTrace) {
-      // Always propagate error through completer FIRST, before any other processing
-      // This ensures the error reaches the caller of run() immediately
-      final completer = evt.completer;
-      if (!completer.isCompleted) {
-        completer.completeError(error, stackTrace);
-      }
-      // Then handle error through stream subscription if needed
-      final statusFlag = _statusFlag;
-      if (!statusFlag.hasFlag(canceledBit) && evt.isActive) {
-        await _completeWithError(error, stackTrace);
-      } else {
-        // Even if not emitting, we need to store completion for asyncExpand
+      try {
+        if (!_statusFlag.hasFlag(canceledBit) && evt.isActive) {
+          _completeWithError(error, stackTrace);
+        }
         _invokeDoneHandlerIfNeeded();
+      } finally {
+        final completer = evt.completer;
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
       }
     } finally {
       // Close stream in finally to ensure it's always called
@@ -141,8 +129,7 @@ class SinglePipelineEventSubscription implements StreamSubscription<dynamic> {
     _onDone?.call();
   }
 
-  Future<void> _completeWithError(Object error, StackTrace stackTrace) async {
-    // Completer is already completed with error in _run()
+  void _completeWithError(Object error, StackTrace stackTrace) {
     // Wrap everything in try-catch to ensure errors don't stop pipeline processing
     try {
       _lastError = error;

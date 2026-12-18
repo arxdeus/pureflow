@@ -69,6 +69,8 @@ EventTransformer<E, R> concurrent<E, R>() =>
       return controller.stream;
     };
 
+/// Ignore events while the previous result stream is active, without calling
+/// the mapper. Notify [SkippableEvent] inputs so they can settle pending work.
 EventTransformer<E, R> droppable<E, R>() =>
     (Stream<E> source, EventMapper<E, R> process) {
       late StreamSubscription<E> sourceSubscription;
@@ -86,27 +88,24 @@ EventTransformer<E, R> droppable<E, R>() =>
 
           sourceSubscription = source.listen(
             (event) {
-              if (innerSubscription != null) {
-                StreamSubscription<R>? droppedSubscription;
-                try {
-                  droppedSubscription = process(event).listen(null);
-                } catch (error, stackTrace) {
-                  controller.addError(error, stackTrace);
+              try {
+                if (innerSubscription != null) {
+                  if (event is SkippableEvent) event.skip();
                   return;
                 }
-                droppedSubscription.cancel();
-                return;
-              }
 
-              try {
+                // A pipeline task can finish synchronously inside listen().
+                var finished = false;
                 innerSubscription = process(event).listen(
                   controller.add,
                   onError: controller.addError,
                   onDone: () {
+                    finished = true;
                     innerSubscription = null;
                     closeIfDone();
                   },
                 );
+                if (finished) innerSubscription = null;
               } catch (error, stackTrace) {
                 controller.addError(error, stackTrace);
                 return;

@@ -2,6 +2,24 @@ import 'package:pureflow/src/implementation/pipeline/pipeline.dart';
 
 export 'implementation/pipeline/pipeline.dart' show PipelineEventContext;
 
+/// An event that needs notification when a transformer skips it.
+///
+/// Custom transformers that discard an event should call [skip] instead of
+/// invoking the mapper. This lets a pipeline settle the corresponding `run`.
+abstract interface class SkippableEvent {
+  /// Discard this event before processing starts.
+  void skip();
+}
+
+/// A skipped [Pipeline.run] cannot produce a non-nullable result.
+final class PipelineSkippedException implements Exception {
+  const PipelineSkippedException();
+
+  @override
+  String toString() =>
+      'PipelineSkippedException: task skipped before execution';
+}
+
 /// A function that transforms a stream of events using a processing function.
 ///
 /// [EventTransformer] defines the concurrency strategy for processing events
@@ -170,6 +188,9 @@ abstract class Pipeline {
   ///
   /// ## Returns
   /// A [Future] that completes with the task's result when the task finishes.
+  /// If the transformer skips the task, it never runs. The future completes
+  /// with `null` for `void` and nullable results, or with a
+  /// [PipelineSkippedException] if [R] cannot accept `null`.
   ///
   /// ## Example
   /// ```dart

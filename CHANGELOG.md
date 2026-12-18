@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix `droppable()` invoking the mapper and task before cancelling them.
+  Skipped runs complete without a value for `void` and nullable results, or
+  with `PipelineSkippedException` for non-nullable results.
+
 ---
 ## [2.0.0]
 
