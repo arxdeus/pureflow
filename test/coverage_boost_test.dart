@@ -260,7 +260,6 @@ void main() {
       final ctx = PipelineEventContext(
         task: task,
         completer: completer,
-        acceptsNull: true,
         taskStream: taskStream,
       );
       final sub = SinglePipelineEventSubscription(
@@ -488,6 +487,30 @@ void main() {
   group('F. SourceStreamSubscription', () {
     TaskStream makeTaskStream() => TaskStream(transformer: sequential());
 
+    test('waiting listeners can re-register during synchronous delivery', () async {
+      final ts = makeTaskStream();
+      final log = <int>[];
+      void first() {
+        log.add(1);
+        ts.waitForEvent(first);
+      }
+      void second() => log.add(2);
+      ts.waitForEvent(first);
+      ts.waitForEvent(second);
+      ts.waitForEvent(second);
+      for (var i = 0; i < 2; i++) {
+        final result = Completer<dynamic>();
+        ts.add(PipelineEventContext(
+          task: (ctx) async => i,
+          completer: result,
+          taskStream: ts,
+        ));
+        await result.future;
+      }
+      expect(log, [1, 2, 1]);
+      await ts.dispose();
+    });
+
     test('F1: pause sets isPaused; resume clears it', () {
       final ts = makeTaskStream();
       final sub = SourceStreamSubscription(ts, null, null);
@@ -560,10 +583,9 @@ void main() {
       final ctx = PipelineEventContext(
         task: (ctx) async => 'test',
         completer: Completer<dynamic>(),
-        acceptsNull: true,
         taskStream: ts,
       );
-      // add wakes the waiting subscription via Completer.sync().
+      // add wakes the waiting subscription synchronously.
       ts.add(ctx);
       expect(received1, isEmpty, reason: 'old handler was replaced');
       expect(received2, [same(ctx)]);

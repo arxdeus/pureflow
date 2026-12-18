@@ -43,12 +43,14 @@ class SourceStreamSubscription implements StreamSubscription<dynamic> {
 
   int _statusFlag = 0;
   Completer<void>? _resumeCompleter;
+  late final void Function() _wake;
 
   SourceStreamSubscription(
     this.taskStream,
     this._onData,
     this._onDone,
   ) {
+    _wake = Zone.current.bindCallbackGuarded(_scheduleNext);
     _scheduleNext();
   }
 
@@ -77,8 +79,7 @@ class SourceStreamSubscription implements StreamSubscription<dynamic> {
 
     // If queue is empty, wait for new events
     if (taskStream.eventQueue.isEmpty) {
-      final completer = taskStream.waitingCompleter ??= Completer<void>.sync();
-      completer.future.then(_onWaitingCompleted);
+      taskStream.waitForEvent(_wake);
       return;
     }
 
@@ -88,12 +89,6 @@ class SourceStreamSubscription implements StreamSubscription<dynamic> {
     _onData?.call(event);
     // Schedule next event processing
     _scheduleNext();
-  }
-
-  void _onWaitingCompleted(void _) {
-    if (!_statusFlag.hasFlag(srcCanceledBit)) {
-      _scheduleNext();
-    }
   }
 
   @pragma('vm:prefer-inline')

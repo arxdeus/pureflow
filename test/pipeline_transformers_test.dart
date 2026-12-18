@@ -6,6 +6,16 @@ import 'package:test/test.dart';
 
 void main() {
   group('Pipeline transformer helpers', () {
+    test('repeated wakeups run tasks in the subscription zone', () async {
+      final zone = Zone.current.fork(zoneValues: {#owner: 'pipeline'});
+      final pipeline = zone.run(() => Pipeline(transformer: droppable()));
+      for (var i = 0; i < 3; i++) {
+        final owner = await pipeline.run((_) async => Zone.current[#owner]);
+        expect(owner, 'pipeline');
+      }
+      await pipeline.dispose();
+    });
+
     test('sequential completes delayed tasks in input order', () async {
       final pipeline = Pipeline(transformer: sequential());
       final firstMayComplete = Completer<void>();

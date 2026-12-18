@@ -16,7 +16,8 @@ class TaskStream {
   final Set<PipelineEventContext> _activeEvents = {};
   late final void Function(PipelineEventContext) _removeActiveEvent =
       _activeEvents.remove;
-  Completer<void>? waitingCompleter;
+  void Function()? _waiting;
+  Set<void Function()>? _otherWaiters;
   bool isActive = true;
   bool _isDisposed = false;
   // ignore: cancel_subscriptions - cancelled in dispose()
@@ -41,15 +42,34 @@ class TaskStream {
   void _handleDone() {
     isActive = false;
     _cancelActiveEvents();
-    _completeWaitingCompleter();
+    _wakeSource();
   }
 
   @pragma('vm:prefer-inline')
-  void _completeWaitingCompleter() {
-    final completer = waitingCompleter;
-    if (completer != null && !completer.isCompleted) {
-      waitingCompleter = null;
-      completer.complete();
+  void waitForEvent(void Function() wake) {
+    // Built-in transformers use one subscription. Reuse its bound callback
+    // rather than allocating a synchronous completer and listener per task.
+    final waiting = _waiting;
+    if (waiting == null) {
+      _waiting = wake;
+    } else if (!identical(waiting, wake)) {
+      (_otherWaiters ??= {}).add(wake);
+    }
+  }
+
+  @pragma('vm:prefer-inline')
+  void _wakeSource() {
+    final wake = _waiting;
+    if (wake == null) return;
+    // Detach before delivery: a listener may register again synchronously.
+    final others = _otherWaiters;
+    _waiting = null;
+    _otherWaiters = null;
+    wake();
+    if (others != null) {
+      for (final other in others) {
+        other();
+      }
     }
   }
 
@@ -85,7 +105,7 @@ class TaskStream {
     }
 
     eventQueue.add(event);
-    _completeWaitingCompleter();
+    _wakeSource();
   }
 
   /// Disposes the task stream.
@@ -111,7 +131,7 @@ class TaskStream {
       }
 
       _cancelActiveEvents();
-      _completeWaitingCompleter();
+      _wakeSource();
 
       // Cancel the subscription
       final sub = _subscription;
@@ -127,7 +147,7 @@ class TaskStream {
 
     if (totalCount == 0) {
       isActive = false;
-      _completeWaitingCompleter();
+      _wakeSource();
       final sub = _subscription;
       _subscription = null;
       await sub?.cancel();
@@ -140,7 +160,7 @@ class TaskStream {
         .followedBy(activeEvents.map((e) => e.completer.future));
 
     // Wake up the stream processor to start processing queued events
-    _completeWaitingCompleter();
+    _wakeSource();
 
     // Wait for all events to complete
     try {
@@ -149,7 +169,7 @@ class TaskStream {
 
     // After all events complete, mark as inactive
     isActive = false;
-    _completeWaitingCompleter();
+    _wakeSource();
 
     // Cancel the subscription
     final sub = _subscription;
